@@ -1,0 +1,15 @@
+**/.tmp/
+
+/target
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# lock files (the vLLM worker's is kept: its stack is pinned by it, as in a worker image)
+pixi.lock
+!vllm_inference/pixi.lock
+Cargo.lock
+
+# Inference Engineering book: copyrighted, kept local only
+docs/InferenceEngineering*
