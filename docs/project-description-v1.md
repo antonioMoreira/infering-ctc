@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-30
 - **Status:** Draft. Decisions are recorded in [`docs/adr/`](adr/README.md); this document links them together.
-- **Related:** [open questions v1](project-open-questions-v1.md), [development laptop v1](development-laptop-v1.md)
+- **Related:** [open questions v1](project-open-questions-v1.md), [implementation plan v1](../.plans/ai/plan-pdv1-v1.md)
 
 ## Purpose
 
@@ -30,33 +30,37 @@ A Rust server that performs CTC forced alignment on the GPU: given an audio segm
 | ADR | Decision |
 |---|---|
 | [0001](adr/0001-gpu-inference-with-tensorrt.md) | GPU inference with plain TensorRT, driven from Rust. No CPU serving, no TensorRT-LLM. |
-| [0002](adr/0002-onnx-as-model-format.md) | The model is exported to ONNX (from fairseq2 for omniASR, NeMo for Canary CTC); TensorRT engines are built from ONNX. |
+| [0002](adr/0002-onnx-as-model-format.md) | Superseded by 0012. |
 | [0003](adr/0003-pixi-for-external-dependencies.md) | All non-Cargo dependencies live in `pixi.toml`. |
 | [0004](adr/0004-target-hardware-rtx-pro-6000-blackwell.md) | Target: one RTX PRO 6000 Blackwell Server Edition (96 GB, sm_120), CUDA 13, 20 vCPU, 80 GB RAM. Driver version deferred. |
 | [0005](adr/0005-ctc-forced-alignment-service.md) | The server does forced alignment only and is called only by the orchestrator. |
 | [0006](adr/0006-one-ctc-model-per-language.md) | Superseded by 0009. |
 | [0007](adr/0007-mig-gpu-partitioning.md) | Proposed, to be studied: split the GPU between vLLM and CTC with MIG. |
 | [0008](adr/0008-cutile-rust-for-custom-kernels.md) | Custom kernels (front end, alignment) in cuTile Rust, outside the TensorRT engine. |
-| [0009](adr/0009-one-multilingual-ctc-model.md) | One multilingual CTC model for PT, EN and ES; start with `omniASR_CTC_300M_v2`, final choice by word-timestamp error. |
+| [0009](adr/0009-one-multilingual-ctc-model.md) | Superseded by 0013. |
+| [0010](adr/0010-develop-on-rtx-pro-6000.md) | Development happens on an RTX PRO 6000 machine, not the laptop. |
+| [0011](adr/0011-rust-only-codebase.md) | All project code is Rust; no Python code or Python environment. |
+| [0012](adr/0012-published-onnx-exports.md) | Model files are sherpa-onnx's published ONNX exports; TensorRT engines are built from them in Rust. |
+| [0013](adr/0013-omniasr-ctc-model-candidates.md) | One multilingual CTC model for PT, EN and ES: `omniASR_CTC_300M` or `omniASR_CTC_1B`, chosen by word-timestamp error. |
+| [0014](adr/0014-source-layout-by-pipeline-stage.md) | Source modules named after pipeline stages; TensorRT bindings in a `tensorrt-sys` crate. |
 
 ## Model
 
-One multilingual CTC model serves PT (Brazilian), EN and ES ([ADR 0009](adr/0009-one-multilingual-ctc-model.md)). Candidates, compared by word-timestamp error:
+One multilingual CTC model serves PT (Brazilian), EN and ES ([ADR 0013](adr/0013-omniasr-ctc-model-candidates.md)), taken from [sherpa-onnx's ONNX exports](https://csukuangfj.github.io/sherpa/onnx/omnilingual-asr/models.html) of Meta's [omniASR](https://github.com/facebookresearch/omnilingual-asr) ([ADR 0012](adr/0012-published-onnx-exports.md)). Candidates, compared by word-timestamp error:
 
 | Model | Architecture | Input | Output frame | Vocabulary | Licence |
 |---|---|---|---|---|---|
-| [`omniASR_CTC_300M_v2`](https://github.com/facebookresearch/omnilingual-asr) (starting point) | wav2vec2 + CTC, ~325M, fairseq2 | raw 16 kHz waveform, < 40 s | 20 ms | ~10k tokens | Apache 2.0 |
-| [`omniASR_CTC_1B_v2`](https://github.com/facebookresearch/omnilingual-asr) | wav2vec2 + CTC, ~975M, fairseq2 | raw 16 kHz waveform, < 40 s | 20 ms | ~10k tokens | Apache 2.0 |
-| Auxiliary CTC model in [`nvidia/canary-1b-v2`](https://huggingface.co/nvidia/canary-1b-v2) | FastConformer CTC (to confirm), NeMo | log-mel features | probably 80 ms | to confirm | CC-BY-4.0 |
+| `omniASR_CTC_300M` (starting point) | wav2vec2 + CTC, ~300M | raw 16 kHz waveform, < 40 s | 20 ms | ~10k tokens | Apache 2.0 |
+| `omniASR_CTC_1B` | wav2vec2 + CTC, ~1B | raw 16 kHz waveform, < 40 s | 20 ms | ~10k tokens | Apache 2.0 |
 
-The per-language NVIDIA models from [ADR 0006](adr/0006-one-ctc-model-per-language.md) are no longer used; the PT one was non-commercial.
+These are Meta's first omniASR checkpoints, not the `_v2` ones, because only those have published ONNX exports. The Canary-1B-v2 auxiliary CTC model ([ADR 0009](adr/0009-one-multilingual-ctc-model.md)) and the per-language NVIDIA models ([ADR 0006](adr/0006-one-ctc-model-per-language.md)) are no longer candidates.
 
 ## Request pipeline
 
 1. **Input:** audio segment plus transcript and language, from the orchestrator.
-2. **Audio front end:** resample to 16 kHz mono. omniASR takes this waveform directly; the Canary CTC model would also need log-mel features with its exact preprocessor settings (GPU kernel candidate, [0008](adr/0008-cutile-rust-for-custom-kernels.md)).
+2. **Audio front end:** decode and resample to 16 kHz mono. omniASR takes this waveform directly, so there is no log-mel step.
 3. **Encoder:** the TensorRT engine produces per-frame CTC logits.
-4. **Text preparation:** normalize the transcript to the model's alphabet (case, punctuation, numbers), tokenize with the model's tokenizer, and keep a map from tokens back to the original words.
+4. **Text preparation:** normalize the transcript to the model's alphabet (case, punctuation, numbers), tokenize with the model's `tokens.txt`, and keep a map from tokens back to the original words.
 5. **Forced alignment:** log-softmax over the vocabulary, keep only the transcript's tokens, then Viterbi over the CTC trellis for the given token sequence. Both are GPU kernel candidates.
 6. **Output:** token and word start and end times mapped back onto the original transcript, with per-word scores.
 

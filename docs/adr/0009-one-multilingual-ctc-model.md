@@ -1,6 +1,6 @@
 # 0009. One multilingual CTC model
 
-- **Status:** Accepted
+- **Status:** Superseded by 0013
 - **Date:** 2026-11-30
 - **Supersedes:** [0006](0006-one-ctc-model-per-language.md)
 

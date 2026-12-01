@@ -1,6 +1,6 @@
 # 0002. ONNX as the model format
 
-- **Status:** Accepted
+- **Status:** Superseded by 0012
 - **Date:** 2026-11-30
 
 ## Context

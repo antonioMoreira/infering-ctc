@@ -45,6 +45,22 @@
 
 - `Status` is one of `Proposed`, `Accepted`, `Rejected` or `Superseded by NNNN`. Never rewrite the decision of an accepted ADR: write a new ADR and mark the old one `Superseded by NNNN`.
 
+## Plans
+
+- `.plans/` holds implementation plans only. Never use it for project documentation; that belongs in `docs/`.
+
+  ```
+  .plans/
+  ├── draft/
+  │   └── plan-pdv1-v1.md
+  └── ai/
+      └── plan-pdv1-v1.md
+  ```
+
+- Name plans `plan-<source>-v<N>.md`. `<source>` abbreviates the document the plan implements (e.g. `pdv1` = **p**roject **d**escription **v1**, `docs/project-description-v1.md`), and `v<N>` is the version of the plan itself.
+- `draft/`: the user's draft. When asked to create one, keep it very simple, short bullet points only, because the user completes and reviews it.
+- `ai/`: the agent-curated version of the draft with the same file name. It can be a complete, detailed plan (steps, dependencies, done criteria).
+
 ## Rust
 
 - Do not use magic numbers. Give every literal with a meaning a named `const` with a doc comment that says what it is and why it has that value, and derive it from existing constants when possible (e.g. `i16::MIN`, `SAMPLE_RATE`). If the value is shared across modules, define it once and reuse it.
