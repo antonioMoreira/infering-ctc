@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-30
 - **Status:** Draft. Decisions are recorded in [`docs/adr/`](adr/README.md); this document links them together.
-- **Related:** [open questions v1](project-open-questions-v1.md), [implementation plan v1](../.plans/ai/plan-pdv1-v1.md)
+- **Related:** [open questions v1](project-open-questions-v1.md), [implementation plan v1](../.plans/ai/plan-pdv1-v1.md), [measurements v1](measurements-v1.md)
 
 ## Purpose
 
@@ -43,6 +43,11 @@ A Rust server that performs CTC forced alignment on the GPU: given an audio segm
 | [0012](adr/0012-published-onnx-exports.md) | Model files are sherpa-onnx's published ONNX exports; TensorRT engines are built from them in Rust. |
 | [0013](adr/0013-omniasr-ctc-model-candidates.md) | One multilingual CTC model for PT, EN and ES: `omniASR_CTC_300M` or `omniASR_CTC_1B`, chosen by word-timestamp error. |
 | [0014](adr/0014-source-layout-by-pipeline-stage.md) | Source modules named after pipeline stages; TensorRT bindings in a `tensorrt-sys` crate. |
+| [0015](adr/0015-tensorrt-10-from-conda-forge.md) | TensorRT 10.16 from conda-forge; FP16/BF16 through builder flags. |
+| [0016](adr/0016-onnx-runtime-reference-runner.md) | ONNX Runtime through `ort` is the CPU reference (per-frame logits). |
+| [0017](adr/0017-grpc-local-rpc.md) | gRPC (`proto/aligner.proto`) over loopback or a Unix socket for the orchestrator. |
+| [0018](adr/0018-omniasr-ctc-300m-chosen.md) | `omniASR_CTC_300M` chosen by word-boundary error. |
+| [0019](adr/0019-gpu-alignment-by-default.md) | Forced alignment runs on the GPU (cuTile kernels) by default. |
 
 ## Model
 

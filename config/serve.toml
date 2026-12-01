@@ -1,0 +1,8 @@
+# Server configuration (see src/serving/config.rs for defaults).
+models_dir = "models"
+engine = "engines/omniasr-ctc-300m/fp16"
+listen = "[::1]:50061"
+metrics_listen = "[::1]:9461"
+cuda_graphs = true
+max_queue = 1024
+alignment = "gpu"

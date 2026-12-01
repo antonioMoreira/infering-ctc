@@ -2,9 +2,51 @@
 authors = ["Antonio Moreira <antonionmoreira@gmail.com>"]
 channels = ["conda-forge"]
 name = "infering-ctc"
-platforms = ["linux-64"]
+platforms = [{ name = "linux-64-cuda13", platform = "linux-64", cuda = "13" }]
 version = "0.1.0"
 
-[tasks]
-
 [dependencies]
+rust = "*"
+rust-src = ">=1.98.1,<2"
+
+cxx-compiler = "*"
+
+pkg-config = "*"
+# CUDA 13 toolkit: runtime, headers and nvcc (cuTile Rust needs CUDA >= 13.3).
+cuda-version = "13.5.*"
+cuda-toolkit = "13.5.*"
+
+# TensorRT runtime, builder and ONNX parser. 10.x, not 11.x: 11 is always strongly typed (ADR 0015).
+libnvinfer-devel = "10.16.*"
+libnvonnxparser-devel = "10.16.*"
+
+# ONNX Runtime C API for the CPU reference runner (ADR 0016).
+onnxruntime-cpp = "1.32.*"
+# libclang for bindgen in cuTile Rust's `cuda-bindings` build script (ADR 0008).
+
+libclang = "*"
+clang = "*"
+# Nsight Systems, for GPU timelines (plan phase 5).
+nsight-systems = "*"
+# protoc, for the gRPC schema (tonic-prost-build).
+protobuf = "*"
+
+[activation.env]
+# Let build scripts and the dynamic loader find the pixi-provided native libraries.
+TENSORRT_ROOT = "$CONDA_PREFIX"
+CUDA_ROOT = "$CONDA_PREFIX"
+PROTOC = "$CONDA_PREFIX/bin/protoc"
+# cuTile Rust finds the CUDA toolkit (headers at build time, `tileiras` at JIT time) here.
+CUDA_TOOLKIT_PATH = "$CONDA_PREFIX"
+LIBCLANG_PATH = "$CONDA_PREFIX/lib"
+ORT_DYLIB_PATH = "$CONDA_PREFIX/lib/libonnxruntime.so"
+LD_LIBRARY_PATH = "$CONDA_PREFIX/lib:$LD_LIBRARY_PATH"
+
+[tasks]
+build = "cargo build --release --workspace"
+test = "cargo test --release --workspace"
+trt-version = "cargo run --release -p tensorrt-sys --example version"
+fetch-models = "cargo run --release --bin compile -- fetch"
+compile = "cargo run --release --bin compile -- build"
+serve = "cargo run --release --bin serve"
+evaluate = "cargo run --release --bin evaluate"

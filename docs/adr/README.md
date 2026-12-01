@@ -18,3 +18,8 @@ See `AGENTS.md` for how to write them.
 | [0012](0012-published-onnx-exports.md) | Published ONNX exports of omniASR CTC | Accepted |
 | [0013](0013-omniasr-ctc-model-candidates.md) | One multilingual model: omniASR CTC 300M or 1B | Accepted |
 | [0014](0014-source-layout-by-pipeline-stage.md) | Source layout by pipeline stage | Accepted |
+| [0015](0015-tensorrt-10-from-conda-forge.md) | TensorRT 10 from conda-forge | Accepted |
+| [0016](0016-onnx-runtime-reference-runner.md) | ONNX Runtime through `ort` as the reference runner | Accepted |
+| [0017](0017-grpc-local-rpc.md) | gRPC over loopback or a Unix socket for the orchestrator | Accepted |
+| [0018](0018-omniasr-ctc-300m-chosen.md) | omniASR CTC 300M chosen | Accepted |
+| [0019](0019-gpu-alignment-by-default.md) | Forced alignment on the GPU by default | Accepted |

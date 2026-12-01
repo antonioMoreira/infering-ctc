@@ -1,0 +1,12 @@
+[package]
+name = "tensorrt-sys"
+version = "0.1.0"
+edition = "2024"
+description = "Thin FFI bindings to the TensorRT C++ runtime and builder, and to the CUDA runtime, through a C shim."
+links = "nvinfer"
+
+[dependencies]
+thiserror = "2"
+
+[build-dependencies]
+cc = "1"

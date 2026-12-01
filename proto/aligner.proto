@@ -1,0 +1,84 @@
+// Local RPC between inference-orchestrator and the CTC forced-alignment server (ADR 0017).
+syntax = "proto3";
+
+package infering_ctc.v1;
+
+service Aligner {
+  // Aligns a known transcript to an audio segment.
+  rpc Align(AlignRequest) returns (AlignResponse);
+  // Server and model facts, for health checks.
+  rpc Info(InfoRequest) returns (InfoResponse);
+}
+
+message AlignRequest {
+  // Caller's id, echoed back.
+  string request_id = 1;
+  // Mono 16-bit little-endian PCM.
+  bytes pcm_s16le = 2;
+  // Sample rate of `pcm_s16le` in Hz; resampled to 16 kHz if different.
+  uint32 sample_rate = 3;
+  // The transcript to align, as produced by the ASR model.
+  string transcript = 4;
+  // BCP-47 language of the transcript (informational: the model is multilingual).
+  string language = 5;
+  // Also return token spans.
+  bool include_tokens = 6;
+}
+
+message Word {
+  // The word as written in the transcript.
+  string text = 1;
+  // Byte offsets of the word in the transcript.
+  uint32 byte_start = 2;
+  uint32 byte_end = 3;
+  // False for words without spoken characters (pure punctuation); times are then unset.
+  bool aligned = 4;
+  double start_seconds = 5;
+  double end_seconds = 6;
+  // Geometric mean of the word's token probabilities, in [0, 1].
+  float score = 7;
+}
+
+message Token {
+  string token = 1;
+  double start_seconds = 2;
+  double end_seconds = 3;
+  // Index into `words`; -1 for word separators.
+  int32 word_index = 4;
+}
+
+message Timings {
+  // Time spent waiting in the scheduler queue.
+  double queue_ms = 1;
+  // GPU time of the encoder pass shared with the rest of the batch.
+  double encoder_gpu_ms = 2;
+  // CPU time of the alignment.
+  double align_ms = 3;
+  // Total time inside the server.
+  double total_ms = 4;
+  // Items in the encoder batch, and its bucket length in seconds.
+  uint32 batch_size = 5;
+  double bucket_seconds = 6;
+}
+
+message AlignResponse {
+  string request_id = 1;
+  repeated Word words = 2;
+  repeated Token tokens = 3;
+  uint32 num_frames = 4;
+  double audio_seconds = 5;
+  float path_log_prob = 6;
+  Timings timings = 7;
+}
+
+message InfoRequest {}
+
+message InfoResponse {
+  string model = 1;
+  string precision = 2;
+  string tensorrt_version = 3;
+  string gpu = 4;
+  repeated double bucket_seconds = 5;
+  repeated uint32 bucket_batch_sizes = 6;
+  uint32 vocab_size = 7;
+}

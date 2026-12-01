@@ -4,6 +4,17 @@
 - **Draft:** [`.plans/draft/plan-pdv1-v1.md`](../draft/plan-pdv1-v1.md)
 - **Environment:** an RTX PRO 6000 Blackwell Server Edition machine ([ADR 0010](../../docs/adr/0010-develop-on-rtx-pro-6000.md))
 
+## Status (2026-12-01)
+
+| Phase | State |
+|---|---|
+| 0. Machine and environments | Done. TensorRT from conda-forge ([ADR 0015](../../docs/adr/0015-tensorrt-10-from-conda-forge.md)). |
+| 1. Model files and choice | Done. 300M chosen ([ADR 0018](../../docs/adr/0018-omniasr-ctc-300m-chosen.md)); reference runner is ONNX Runtime through `ort` ([ADR 0016](../../docs/adr/0016-onnx-runtime-reference-runner.md)). |
+| 2. TensorRT engines | Done, with a caveat: 99.98% (FP16) of boundaries within one frame of ONNX Runtime, not all; padding without an attention mask moves a few boundaries. |
+| 3. Rust server | Done. gRPC ([ADR 0017](../../docs/adr/0017-grpc-local-rpc.md)), scheduler, metrics, load generator. |
+| 4. cuTile Rust kernels | Done. Identical paths to the CPU reference; default in the server ([ADR 0019](../../docs/adr/0019-gpu-alignment-by-default.md)). |
+| 5. Measurement | Partly: throughput, latency, CPU use and Nsight bottlenecks measured next to an idle vLLM; vLLM under load or capped, MIG and FP8 not done (see [measurements](../../docs/measurements-v1.md#not-measured-yet)). |
+
 ## Goal
 
 A first working path from (audio, transcript) to word timestamps on the target GPU: the chosen multilingual CTC model running as a TensorRT engine behind a Rust server, with alignment checked against a CPU reference and measured next to vLLM.
